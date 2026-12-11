@@ -42,3 +42,35 @@ flowchart LR
 - Higher-quality formats increase bitrate, storage, and device compatibility requirements.
 - Recommendations and royalty analytics are asynchronous; entitlement checks remain on the playback path.
 
+## ఇంటర్వ్యూ ప్రశ్నలు మరియు సమాధానాలు
+
+### 1. Music playback‌లో CDN ఎందుకు ఉపయోగిస్తారు?
+**సమాధానం:** Audio segment‌లు పెద్దవిగా, ఎక్కువగా చదివేవిగా ఉంటాయి. CDN వినియోగదారుడికి దగ్గరగా content అందించి origin load, latency తగ్గిస్తుంది; rights, signed access నియమాలు కూడా పాటించాలి.
+
+### 2. Track catalog‌లో rights‌ను ఎలా మోడల్ చేస్తారు?
+**సమాధానం:** Track availability‌ను ప్రాంతం, కాలపరిమితి, license, plan/device నియమాలతో స్పష్టంగా నిల్వ చేస్తాను. Searchలో కనిపించడం playback‌కు అనుమతి ఉందని అర్థం కాదు; playback session సమయంలో rights మళ్లీ తనిఖీ చేస్తాను.
+
+### 3. Playback session ప్రారంభించే ముందు ఏ checks ఉంటాయి?
+**సమాధానం:** User plan, region, concurrent device పరిమితి, track rights‌ను తనిఖీ చేసి short-lived manifest access ఇస్తాను. Client నిర్ణయాన్ని నమ్మకుండా server-side authorization చేస్తాను.
+
+### 4. Network మారినప్పుడు uninterrupted playback ఎలా ఇస్తారు?
+**సమాధానం:** Audio‌ను segmentలుగా అందించి, client buffer స్థితి మరియు throughput ఆధారంగా bitrate/format మార్చుతుంది. Retryలను పరిమితం చేసి, బలహీన network‌లో lower bitrate లేదా offline fallback చూపుతాను.
+
+### 5. Playlist‌ను అనేక devices నుంచి edit చేస్తే?
+**సమాధానం:** Playlist revision లేదా operation ID ఉపయోగించి concurrent updates‌ను గుర్తిస్తాను. Conflict‌ను నిశ్శబ్దంగా overwrite చేయకుండా deterministic merge లేదా user‌కు conflict resolution అందిస్తాను.
+
+### 6. Playback analytics duplicate కాకుండా ఎలా చేస్తారు?
+**సమాధానం:** Playback session ID, sequence, event IDతో telemetry పంపించి, ingestionలో deduplicate చేస్తాను. Event streamను royalty reporting‌తో కలపక ముందు business-specific qualification నియమాలను అమలు చేస్తాను.
+
+### 7. Offline listening‌ను ఎలా మోడల్ చేస్తారు?
+**సమాధానం:** App encrypted protected storage‌లో content ఉంచి, entitlement/expiryను క్రమానుగతంగా తిరిగి ధృవీకరిస్తుంది. Device loss, rights expiry, account cancellation పరిస్థితులలో offline copy ఎలా తొలగించాలో policy నిర్వచించాలి.
+
+### 8. Recommendations విఫలమైతే ఏమి చూపాలి?
+**సమాధానం:** Playback, catalog browsing‌ను recommendations‌పై ఆధారపడనివ్వను. గతంలో cache చేసిన లేదా సాధారణ popular/genre-based ఎంపికలు fallback‌గా చూపవచ్చు.
+
+### 9. Listening history privacy‌ను ఎలా కాపాడుతారు?
+**సమాధానం:** అవసరమైన telemetry మాత్రమే సేకరించి, user controls ద్వారా history pause/delete/export అందిస్తాను. Analytics datasets‌లో identifiers‌ను పరిమితం చేసి, access, retention నియంత్రిస్తాను.
+
+### 10. Music streaming ఆరోగ్యాన్ని ఏ metrics‌తో కొలుస్తారు?
+**సమాధానం:** Play-start latency, rebuffer rate, decode failure, CDN hit ratio, rights denial, playlist sync conflict, telemetry completenessలను device/region ఆధారంగా చూస్తాను.
+

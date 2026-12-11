@@ -43,3 +43,35 @@ flowchart LR
 - Prefer explicit `pending/unknown` over a false failure that might cause a second charge.
 - Exactly-once delivery is not assumed: idempotency, immutable ledger entries, and reconciliation provide effectively-once business outcomes.
 
+## ఇంటర్వ్యూ ప్రశ్నలు మరియు సమాధానాలు
+
+### 1. Payment APIలో idempotency key ఎందుకు అవసరం?
+**సమాధానం:** Client timeout తర్వాత అదే request‌ను retry చేయవచ్చు. స్థిరమైన idempotency key‌ను నిల్వ చేసి, retryకి కొత్త charge సృష్టించకుండా మొదటి payment attempt స్థితినే తిరిగి ఇస్తాను.
+
+### 2. Processor timeout అయితే payment‌ను failed‌గా గుర్తించాలా?
+**సమాధానం:** వెంటనే కాదు. Processor charge పూర్తి చేసి response మాత్రమే కోల్పోయి ఉండవచ్చు. Payment‌ను pending/unknown‌గా ఉంచి, అదే reference‌తో provider status query లేదా reconciliation చేస్తాను.
+
+### 3. Payment ledger‌ను append-onlyగా ఎందుకు ఉంచుతారు?
+**సమాధానం:** ఆర్థిక చరిత్రను audit చేయడానికి పాత entryలను మార్చకుండా ఉంచాలి. తప్పును సరిచేయడానికి అసలు entry తొలగించకుండా compensating debit/credit entries జతచేస్తాను.
+
+### 4. Payment state, ledger entryల సంబంధం ఏమిటి?
+**సమాధానం:** Payment state machine ప్రస్తుత workflow స్థితిని సూచిస్తుంది; ledger మాత్రం జరిగిన ఆర్థిక ప్రభావాల రికార్డు. State update, అవసరమైన ledger posting ఒకే నియంత్రిత transactionలో లేదా idempotent event workflowలో ఉండాలి.
+
+### 5. Webhook‌ను ఎలా సురక్షితంగా ప్రాసెస్ చేస్తారు?
+**సమాధానం:** Signature, timestamp, provider account ధృవీకరించి, event IDతో duplicateలను నిరోధిస్తాను. Event‌ను durableగా స్వీకరించిన తర్వాతే acknowledgement ఇస్తాను; business processing‌ను retry చేయగలిగేలా చేస్తాను.
+
+### 6. Refund‌ను ఎలా నిర్వహిస్తారు?
+**సమాధానం:** Refund‌ను అసలు payment‌కు link చేసి, మొత్తం refunded విలువ capture చేసిన మొత్తాన్ని మించకుండా constraint పెడతాను. Partial refundలు, retryలు, provider confirmationలను ప్రత్యేకంగా ట్రాక్ చేస్తాను.
+
+### 7. Reconciliation ఎందుకు అవసరం?
+**సమాధానం:** Internal API, network, webhookలు విఫలమైనా provider వద్ద వాస్తవంగా ఏం జరిగిందో వేరుగా ఉండవచ్చు. Provider reports‌ను ledger‌తో పోల్చి missing, duplicate, mismatched transactions‌ను గుర్తించి పరిష్కరిస్తాను.
+
+### 8. Card data భద్రతను ఎలా పరిమితం చేస్తారు?
+**సమాధానం:** సాధ్యమైనప్పుడు hosted fields/tokenization ఉపయోగించి raw card data‌ను మా backend‌కు రానివ్వను. అవసరమైన భాగాలను వేరుచేసి, access, logging, encryption, retention‌ను నియంత్రిస్తాను; సంబంధిత PCI బాధ్యతలను పరిశీలిస్తాను.
+
+### 9. External processor adapter ఎందుకు ఉపయోగపడుతుంది?
+**సమాధానం:** Provider-specific APIలు, retry semantics, status mappingలను adapter‌లో పరిమితం చేయవచ్చు. అయినా వేర్వేరు providerల ప్రవర్తన ఒకేలా ఉంటుందని ఊహించకుండా ప్రతి adapter‌కు contract tests అవసరం.
+
+### 10. Payment service ఆరోగ్యాన్ని ఏ metrics‌తో కొలుస్తారు?
+**సమాధానం:** Authorization rate, provider latency, unknown state age, webhook lag, duplicate suppression, ledger imbalance, settlement varianceలను చూస్తాను. డబ్బు తేడాలు సాధారణ API errors కంటే ప్రత్యేకంగా alert కావాలి.
+

@@ -47,3 +47,35 @@ flowchart LR
 - Freshness vs indexing cost; recall vs latency; global index replication vs regional locality; query personalization vs privacy.
 - Crawling and search are separate availability domains: keep serving a previous healthy index during ingestion failures.
 
+## ఇంటర్వ్యూ ప్రశ్నలు మరియు సమాధానాలు
+
+### 1. Search engine‌లో crawler మరియు query path‌ను ఎందుకు వేరు చేస్తారు?
+**సమాధానం:** Crawling, parsing, indexing పనులు ఎక్కువ CPU/network వినియోగిస్తాయి; query path మాత్రం తక్కువ latencyతో ఫలితాలు ఇవ్వాలి. రెండింటిని వేరు చేస్తే crawler backlog వచ్చినా ఇప్పటికే ఉన్న index‌తో search అందించవచ్చు.
+
+### 2. Inverted index అంటే ఏమిటి?
+**సమాధానం:** ప్రతి పదానికి సంబంధించిన document IDs, వాటి స్థానాలు లేదా fields‌ను నిల్వ చేసే నిర్మాణం. Queryలోని పదాల postings‌ను కలిపి candidate documents‌ను త్వరగా పొందవచ్చు.
+
+### 3. Crawl frontier‌ను ఎలా నిర్వహిస్తారు?
+**సమాధానం:** కనుగొన్న URLs‌ను priority, చివరిసారి crawl చేసిన సమయం, host limits ఆధారంగా queue చేస్తాను. ఒక్క host‌పై అధిక requests పంపకుండా per-origin rate limit, robots/policy తనిఖీలు పాటిస్తాను.
+
+### 4. Duplicate pages‌ను ఎలా గుర్తిస్తారు?
+**సమాధానం:** URL normalization, canonical URL, content hash లేదా near-duplicate fingerprint ఉపయోగిస్తాను. Duplicate‌ను index చేయకుండా canonical document‌కు సూచించవచ్చు; కానీ వేర్వేరు భాషలు/ప్రాంతాల pages‌ను పొరపాటున కలపకూడదు.
+
+### 5. Index freshness మరియు query availability మధ్య ఏ trade-off ఉంది?
+**సమాధానం:** ప్రతి మార్పును వెంటనే index చేయడం ఖర్చుతో కూడుకున్నది. Immutable index segment‌లను background‌లో తయారుచేసి, పూర్తి అయిన generation‌ను atomically publish చేస్తాను; ingest విఫలమైతే పాత ఆరోగ్యకరమైన index‌తో సేవ కొనసాగుతుంది.
+
+### 6. Search query latency‌ను ఎలా తగ్గిస్తారు?
+**సమాధానం:** Query normalization, popular query cache, shard-level retrieval, bounded fanout, parallel ranking, చిన్న payloadలతో latency తగ్గిస్తాను. p95/p99 latency ఆధారంగా bottleneck‌ను గుర్తిస్తాను.
+
+### 7. Index shards‌ను ఎలా scale చేస్తారు?
+**సమాధానం:** Index‌ను shard చేసి, read-heavy workload కోసం replicas పెడతాను. Shard‌ల పరిమాణం, skew, query fanout‌ను గమనిస్తూ rebalancing చేస్తాను; ఒకే query అన్ని shards‌ను తప్పనిసరిగా తాకకుండా design చేస్తాను.
+
+### 8. Ranking‌ను ఎలా మెరుగుపరుస్తారు?
+**సమాధానం:** మొదట relevance, freshness, language, quality వంటి స్పష్టమైన signals‌తో baseline ranker నిర్మిస్తాను. Judged query set‌పై offline evaluation చేసి, పరిమిత canaryతో online metrics‌ను పోల్చుతాను; click data ఒక్కటినే relevance‌గా భావించను.
+
+### 9. Crawler ద్వారా SSRF ప్రమాదాన్ని ఎలా తగ్గిస్తారు?
+**సమాధానం:** Private/internal IP ranges‌ను నిరాకరిస్తాను, DNS resolution మరియు redirects‌ను మళ్లీ తనిఖీ చేస్తాను, egress‌ను isolate చేస్తాను, response size/time limits పెడతాను. Crawler‌కు internal credentials లేదా అనవసర network access ఇవ్వను.
+
+### 10. Search‌లో ఏ metrics‌ను పర్యవేక్షిస్తారు?
+**సమాధానం:** Query p95/p99, error rate, zero-result rate, index freshness, shard imbalance, crawl failures, queue lag, cache hit ratio‌ను చూస్తాను. Query logs‌లో వ్యక్తిగత లేదా సున్నితమైన పదాలు అవసరానికి మించి నిల్వ చేయను.
+

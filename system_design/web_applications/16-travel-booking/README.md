@@ -43,3 +43,35 @@ flowchart LR
 - Broad supplier coverage increases completeness but raises latency and operational complexity.
 - Saga + reconciliation is mandatory across suppliers and payment rails; never assume a network timeout means the supplier did nothing.
 
+## ఇంటర్వ్యూ ప్రశ్నలు మరియు సమాధానాలు
+
+### 1. Search resultలో చూపిన offer‌ను booking guaranteeగా ఎందుకు పరిగణించకూడదు?
+**సమాధానం:** Supplier inventory, ధరలు మా వ్యవస్థ వెలుపల మారుతాయి; search cache పాతబడవచ్చు. Booking ముందు supplier వద్ద offer, availability, fare rules‌ను మళ్లీ validate చేస్తాను.
+
+### 2. చాలా suppliers‌ను ఒకేసారి ఎలా query చేస్తారు?
+**సమాధానం:** Search orchestrator supplier adapters‌కు bounded parallel requests పంపి, ప్రతి supplier‌కు timeout/circuit breaker ఉంచుతుంది. కొందరు suppliers ఆలస్యం అయితే అందుబాటులో ఉన్న partial results‌ను తిరిగి ఇవ్వవచ్చు.
+
+### 3. Booking request timeout అయితే duplicate booking‌ను ఎలా నివారిస్తారు?
+**సమాధానం:** Booking attempt‌కు stable idempotency/reference ID ఇస్తాను. Timeout వచ్చినప్పుడు అదే supplier reference‌తో status query చేస్తాను; supplier outcome తెలియకుండానే కొత్త booking సృష్టించను.
+
+### 4. Booking మరియు payment మధ్య workflow ఎలా ఉంటుంది?
+**సమాధానం:** Supplier revalidation, payment authorization, booking confirmation, captureలను saga/state machineగా నిర్వహిస్తాను. ప్రతి దశకు timeout, retry policy, compensation/unknown state స్పష్టంగా ఉండాలి.
+
+### 5. Supplier adapter layer ఎందుకు ఉపయోగపడుతుంది?
+**సమాధానం:** వేర్వేరు supplier API formats, error codes, authenticationను adapterలో normalize చేయవచ్చు. అయినా supplier semantics భిన్నంగా ఉంటాయి కాబట్టి contract tests, provider-specific state mapping అవసరం.
+
+### 6. Search offer cache‌ను ఎలా నియంత్రిస్తారు?
+**సమాధానం:** Supplier expiry లేదా చిన్న TTL ఆధారంగా cache చేస్తాను; price/availability freshnessను responseలో చూపిస్తాను. Cache hit అయినా final booking సమయంలో supplier revalidation తప్పనిసరి.
+
+### 7. Cancellation, refund‌లను ఎలా నిర్వహిస్తారు?
+**సమాధానం:** Supplier cancellation success, applicable fee, refund amount, provider status‌ను వేర్వేరుగా ట్రాక్ చేస్తాను. ఒక దశ విఫలమైతే booking‌ను pending actionగా ఉంచి retry/reconciliation చేస్తాను.
+
+### 8. Traveler data భద్రతకు ఏమి చేస్తారు?
+**సమాధానం:** Passport వంటి సున్నితమైన PII‌ను encrypt చేసి, అవసరమైన సేవలు/సిబ్బందికే least-privilege access ఇస్తాను. Logsలో పూర్తి విలువలు రాయకుండా retention, deletion, regional complianceను పాటిస్తాను.
+
+### 9. Supplier latency ఎక్కువైతే user experience ఎలా మెరుగుపరుస్తారు?
+**సమాధానం:** Search‌లో timeout budget, partial results, progress state చూపిస్తాను. Slow supplierను circuit breakerతో isolate చేసి, అవసరమైతే cached result‌ను stale అని గుర్తించి చూపిస్తాను.
+
+### 10. Travel booking వ్యవస్థలో ఏ metrics ముఖ్యం?
+**సమాధానం:** Supplier p95 latency/coverage, offer expiry, price-change rate, booking unknown state, confirmation time, refund delay, reconciliation backlogలను supplier ఆధారంగా చూస్తాను.
+

@@ -32,7 +32,7 @@ PLAN:
     - db/MySQL_basics.pdf
     - db/mongodb_tel.md
     - db/sqlQuestions.MD
-    - db/elasticSearch_tel.md
+    - db/elasticSearch_tel.md ==> 2. Core Architecture
 
 
   - other 

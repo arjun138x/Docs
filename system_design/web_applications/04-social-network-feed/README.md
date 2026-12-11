@@ -43,3 +43,35 @@ flowchart LR
 - Fanout-on-write improves read latency but amplifies writes; hybrid fanout handles celebrity accounts.
 - Ranking is a quality product decision: keep an understandable chronological fallback and avoid making moderation dependent on ranking availability.
 
+## ఇంటర్వ్యూ ప్రశ్నలు మరియు సమాధానాలు
+
+### 1. Feed‌ను fanout-on-write లేదా fanout-on-read ఎలా ఎంచుకుంటారు?
+**సమాధానం:** సాధారణ account‌ల కోసం publish సమయంలో followers feed‌కు candidate చేర్చడం read‌ను వేగవంతం చేస్తుంది. చాలా followers ఉన్న account‌లను ప్రతి follower‌కు fanout చేయడం ఖరీదైనది కాబట్టి, వారి posts‌ను feed read సమయంలో merge చేసే hybrid విధానం వాడుతాను.
+
+### 2. Feed pagination‌ను స్థిరంగా ఎలా ఉంచుతారు?
+**సమాధానం:** Offset pagination‌కు బదులుగా timestamp‌తో పాటు unique post ID కలిపిన cursor ఇస్తాను. కొత్త posts వచ్చినా ఇప్పటికే చదువుతున్న feed‌లో duplicate లేదా skip తగ్గుతుంది.
+
+### 3. Feedలో post delete లేదా private అయితే ఏమి చేయాలి?
+**సమాధానం:** Feed entry ఒక derived candidate మాత్రమే; అది access‌ను హామీ ఇవ్వదు. Read సమయంలో canonical post status, audience, block/privacy నియమాలను మళ్లీ తనిఖీ చేసి, cache‌లను కూడా invalidate లేదా expire చేస్తాను.
+
+### 4. Viral post వల్ల fanout వ్యవస్థ overload కాకుండా ఎలా చూస్తారు?
+**సమాధానం:** High-follower accounts‌ను fanout-on-readగా గుర్తించి, worker batch size, queue concurrency, per-author limits నియంత్రిస్తాను. Queue lag, hot partition‌లను scale කරి backpressure ఇస్తాను.
+
+### 5. Post creation మరియు fanout మధ్య event loss నివారించేది ఎలా?
+**సమాధానం:** Post database transaction‌తో పాటు outbox event రాస్తాను. Publisher retry చేయగలదు; fanout consumer post ID, follower ID ఆధారంగా idempotent‌గా పనిచేస్తుంది.
+
+### 6. Ranking service విఫలమైతే feed ఎలా అందిస్తారు?
+**సమాధానం:** Ranking‌ను core post read path‌కి పూర్తిగా coupled చేయను. Ranking అందుబాటులో లేకపోతే chronological లేదా సరళమైన fallback feed ఇస్తాను; privacy/moderation checks మాత్రం తప్పనిసరిగా అమలు చేస్తాను.
+
+### 7. Social graph‌ను ఎలా నిల్వ చేసి scale చేస్తారు?
+**సమాధానం:** User-to-following, follower-to-user adjacency‌ను query pattern‌కు అనుగుణంగా నిల్వ చేస్తాను; read/write దిశలు వేర్వేరు indexలుగా ఉండవచ్చు. User ID ఆధారంగా partition చేసి, celebrity nodeలు సృష్టించే hot partition‌లను ప్రత్యేకంగా నిర్వహిస్తాను.
+
+### 8. Reaction endpoint‌ను idempotent‌గా ఎలా చేస్తారు?
+**సమాధానం:** ఒక user-post జంటకు ఒకే reaction record ఉండే uniqueness నియమం పెడతాను. Toggle request కంటే explicit add/remove operation సులభంగా retry చేయవచ్చు; client optimistic state‌ను server response‌తో సమన్వయం చేస్తాను.
+
+### 9. Media upload భద్రతను ఎలా నిర్వహిస్తారు?
+**సమాధానం:** Client‌కు short-lived upload URL ఇచ్చి, file type/size పరిమితులు, malware scan, transcoding, moderation checks చేస్తాను. Validation పూర్తయ్యే వరకు media‌ను public‌గా అందించను.
+
+### 10. Feed నాణ్యత మరియు ఆరోగ్యాన్ని ఎలా కొలుస్తారు?
+**సమాధానం:** Feed latency, freshness, candidate count, ranking fallback, fanout lag, cache hit ratio, report/moderation SLAలను కొలుస్తాను. Quality కోసం offline evaluation మరియు user feedback వాడతాను; raw engagement ఒక్కటే విజయంగా పరిగణించను.
+

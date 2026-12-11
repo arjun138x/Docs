@@ -42,3 +42,35 @@ flowchart LR
 - Client prediction improves feel but can diverge; authoritative server corrects state.
 - Regional matchmaking lowers latency but may increase queue time; make the policy visible/configurable.
 
+## ఇంటర్వ్యూ ప్రశ్నలు మరియు సమాధానాలు
+
+### 1. మల్టీప్లేయర్ గేమ్‌లో authoritative game server ఎందుకు అవసరం?
+**సమాధానం:** గేమ్‌లో తుది state, స్కోరు, విజయం/ఓటమి వంటి నిర్ణయాలను server తీసుకోవాలి. Client పంపే input‌ను మాత్రమే server ధృవీకరించి simulation నడుపుతుంది. Client‌నే authoritative‌గా నమ్మితే, మార్పు చేసిన client ద్వారా score లేదా rewards‌ను మోసం చేయవచ్చు.
+
+### 2. Client prediction మరియు server reconciliation ఎలా పనిచేస్తాయి?
+**సమాధానం:** కదలిక వెంటనే కనిపించడానికి client తన input‌ను స్థానికంగా అమలు చేసి అంచనా state చూపిస్తుంది. అదే సమయంలో input‌ను sequence number‌తో server‌కు పంపుతుంది. Server authoritative state‌ను తిరిగి పంపినప్పుడు, client తన అంచనాతో పోల్చి తేడా ఉంటే సరిచేసుకుంటుంది. దీని వల్ల స్పందన వేగంగా ఉంటుంది, కానీ server‌దే తుది నిర్ణయం.
+
+### 3. ఆటగాళ్లను match చేయడానికి ఏ అంశాలను పరిగణిస్తారు?
+**సమాధానం:** Region/latency, game mode, skill rating, party size, platform లేదా version compatibility, అలాగే వేచి ఉన్న సమయాన్ని పరిగణించాలి. ముందుగా గట్టి skill పరిధిలో వెతికి, queue ఎక్కువసేపు ఉంటే పరిధిని క్రమంగా విస్తరించవచ్చు. Matchmaking వేగం, ఆట నాణ్యత మధ్య సమతుల్యం అవసరం.
+
+### 4. గేమ్ server‌లు ఎక్కువ మంది ఆటగాళ్లను ఎలా నిర్వహిస్తాయి?
+**సమాధానం:** ప్రతి match/session‌కు సరిపోయే game server‌ను కేటాయించి, sessions‌ను region ఆధారంగా సమీపంలో ఉంచుతాను. Active sessions, CPU వినియోగం, tick సమయం వంటి metrics ఆధారంగా capacity పెంచుతాను. Matchmaking/API సేవలను simulation server‌ల నుండి వేరుగా ఉంచితే వాటిని స్వతంత్రంగా scale చేయవచ్చు.
+
+### 5. ఆటగాడి network disconnect అయితే ఏమి చేస్తారు?
+**సమాధానం:** పరిమిత సమయం పాటు session‌ను నిలిపి, ఆటగాడికి short-lived reconnect token ఇస్తాను. తిరిగి కనెక్ట్ అయిన client తన చివరి server tick లేదా sequence‌ను పంపుతుంది; server ప్రస్తుత authoritative state‌ను అందిస్తుంది. Reconnect గడువు ముగిస్తే game mode నియమాల ప్రకారం ఆటగాడిని తొలగించడం లేదా AI‌తో భర్తీ చేయడం జరుగుతుంది.
+
+### 6. ప్రతి game tick‌ను database‌లో ఎందుకు నిల్వ చేయకూడదు?
+**సమాధానం:** ప్రతి tick‌ను నిల్వ చేయడం వల్ల write volume, ఖర్చు, latency చాలా పెరుగుతాయి. సాధారణంగా live state‌ను memoryలో ఉంచి, అవసరమైన checkpoints, match ఫలితాలు, progression మార్పులను మాత్రమే durable storage‌లో రాస్తాను. Replay లేదా anti-cheat అవసరాలుంటే పరిమిత input/event log‌ను విడిగా నిల్వ చేయవచ్చు.
+
+### 7. Duplicate match-result event వల్ల rewards రెండుసార్లు రాకుండా ఎలా చూస్తారు?
+**సమాధానం:** ప్రతి result‌కు స్థిరమైన unique event ID ఇస్తాను. Progression consumer ఆ ID‌ను transaction‌లో నమోదు చేసి, ఇప్పటికే ప్రాసెస్ అయి ఉంటే మళ్లీ reward ఇవ్వకుండా చేస్తుంది. Event ప్రచురణకు outbox pattern, consumer‌కు idempotency ఉపయోగిస్తాను.
+
+### 8. Latency, consistency మధ్య ఏ trade-off ఉంటుంది?
+**సమాధానం:** ప్రతి చర్యకు database round-trip కోసం వేచి ఉంటే consistency బలపడుతుంది కానీ gameplay నెమ్మదిస్తుంది. కాబట్టి వేగంగా మారే gameplay state‌ను authoritative server memoryలో తక్కువ latencyతో నిర్వహిస్తాను; ముఖ్యమైన ఫలితాలు, inventory, rewards‌ను మాత్రమే durable మరియు నియంత్రిత మార్గంలో commit చేస్తాను. Server క్రమం, tick లేదా input sequence ద్వారా state‌ను సమన్వయం చేస్తాను.
+
+### 9. Client-side cheating‌ను ఎలా తగ్గిస్తారు?
+**సమాధానం:** Client‌ను నమ్మదగిన authority‌గా పరిగణించను. Server input రేటు, విలువల పరిధి, కదలిక వేగం, game rules‌ను validate చేస్తుంది; score, currency, final result‌ను client నుంచి స్వీకరించదు. అసాధారణ ప్రవర్తనను గమనించి rate-limit లేదా review చేస్తాను. Telemetry ఆధారంగా మాత్రమే ఆటగాడిని శిక్షించకుండా false positive ప్రమాదాన్ని కూడా పరిగణిస్తాను.
+
+### 10. ఈ వ్యవస్థను ఎలా పరీక్షించి పర్యవేక్షిస్తారు?
+**సమాధానం:** Unit మరియు integration tests‌తో పాటు packet loss, jitter, latency, clock skew, disconnect/reconnect, server crash, duplicate events, peak load వంటి పరిస్థితులను simulation/load tests‌లో పరీక్షిస్తాను. Production‌లో tick duration, input-to-state latency, packet loss, disconnect రేటు, matchmaking wait, server utilization, result-processing lag వంటి metrics‌ను పర్యవేక్షిస్తాను. User‌కు కనిపించే సమస్యల ఆధారంగా alerts ఏర్పాటు చేస్తాను.
+

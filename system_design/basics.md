@@ -61,3 +61,7 @@ API communication models
     - github only send message to the applications after user pushed the code, remaining time these are silent
 
 continue form - 22Min
+
+## Application architecture examples
+
+See the [20 web application system design guides](web_applications/README.md) for end-to-end reference architectures, including frontend, APIs, data, scaling, security, reliability, and operations.
